@@ -1,0 +1,244 @@
+/*
+VOICE: loud, playful Saturday-morning anime energy, but tidy enough to play for an hour.
+IDEA: a real board laid on a night-time table, the centre stamped with a rising-sun burst like a title card.
+PICTURE: the board itself, top-down, with chunky tokens on coloured discs.
+COLOUR and TYPE: ink-indigo table, warm paper board, signal red-orange sun, gold accent; Dela Gothic One titles, M PLUS Rounded body.
+LAYOUT: board left and as large as the screen allows, players + log on the right; stacks below 960px.
+*/
+:root {
+  --table: #15142b; --table2: #1f1d3d; --paper: #fbf8f0; --ink: #1b1d2a; --muted: #6b6a7d;
+  --sun: #ff4d3d; --sun2: #ff8a3d; --gold: #ffc81f; --line: #1b1d2a; --card: #ffffff;
+  --ok: #18a058; --bad: #d92d3a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0 }
+html, body { margin: 0; height: 100% }
+body {
+  background: radial-gradient(circle at 1px 1px, rgba(255,255,255,.06) 1px, transparent 1.5px) 0 0/14px 14px, linear-gradient(160deg, var(--table2), var(--table));
+  background-attachment: fixed;
+  color: #f3f1ff; font: 500 16px/1.5 "M PLUS Rounded 1c", system-ui, sans-serif; overflow-x: clip;
+}
+[hidden] { display: none !important }
+h1, h2, h3 { margin: 0; font-weight: 400 }
+button, input, select { font: inherit }
+.screen { min-height: 100vh }
+
+/* ---------- buttons, inputs, cards ---------- */
+.btn {
+  min-height: 44px; padding: 10px 18px; border-radius: 12px; border: 2px solid var(--ink);
+  background: #fff; color: var(--ink); font-weight: 800; cursor: pointer;
+  box-shadow: 0 4px 0 var(--ink); transition: transform .08s, box-shadow .08s;
+}
+.btn:hover { transform: translateY(-1px) }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink) }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: 0 4px 0 var(--ink) }
+.btn.primary { background: var(--sun); color: #fff }
+.btn.gold { background: var(--gold) }
+.btn.green { background: var(--ok); color: #fff }
+.btn.ghost { background: transparent; color: inherit; border-color: currentColor; box-shadow: none }
+.btn.big { width: 100%; font-size: 18px; min-height: 54px }
+.btn.small { min-height: 36px; padding: 6px 12px; font-size: 14px; box-shadow: 0 3px 0 var(--ink) }
+.btn.danger { background: var(--bad); color: #fff }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px }
+input, select {
+  min-height: 46px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--ink);
+  background: #fff; color: var(--ink); font-size: 16px; width: 100%;
+}
+.card { background: var(--card); color: var(--ink); border: 3px solid var(--ink); border-radius: 20px; box-shadow: 0 10px 0 rgba(0,0,0,.35) }
+label { font-weight: 800; display: block; margin-bottom: 6px }
+.hint { color: var(--muted); font-size: 14px; margin: 6px 0 }
+.err { color: var(--bad); font-weight: 700; min-height: 1.2em; margin: 8px 0 0 }
+.row { display: flex; gap: 8px }
+.row > input { flex: 1 }
+
+/* ---------- home ---------- */
+#home { display: grid; place-items: center; gap: 24px; padding: 32px 16px; align-content: center }
+.hero { position: relative; text-align: center; padding: 40px 10px 10px; isolation: isolate }
+.sun {
+  position: absolute; left: 50%; top: 54%; width: min(520px, 110vw); aspect-ratio: 1; translate: -50% -50%; z-index: -1; border-radius: 50%;
+  background: radial-gradient(circle, var(--sun) 0 34%, transparent 34.5%), repeating-conic-gradient(rgba(255,138,61,.55) 0 7deg, transparent 7deg 15deg);
+  mask: radial-gradient(circle, #000 45%, transparent 70%);
+  animation: spin 80s linear infinite;
+}
+@keyframes spin { to { rotate: 360deg } }
+.logo { font-family: "Dela Gothic One", sans-serif; font-size: clamp(52px, 12vw, 104px); line-height: .95; color: #fff; text-shadow: 4px 4px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink) }
+.tag { max-width: 440px; margin: 18px auto 0; font-weight: 700; text-shadow: 0 2px 6px rgba(0,0,0,.6) }
+.home-card { width: min(420px, 100%); padding: 24px; display: grid; gap: 12px }
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; margin: 6px 0 }
+.or::before, .or::after { content: ""; flex: 1; height: 2px; background: #e6e3da }
+
+/* ---------- lobby ---------- */
+#lobby { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 340px); gap: 24px; justify-content: center; align-items: start; padding: 32px 16px }
+.lobby-card, .rules-card { padding: 24px }
+.lobby-card h2, .rules-card h2 { font-family: "Dela Gothic One"; font-size: 20px; margin: 22px 0 10px }
+.rules-card h2 { margin-top: 0 }
+.lobby-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
+.kicker { margin: 0; color: var(--muted); font-weight: 700 }
+.code { margin: 0; font-family: "Dela Gothic One"; font-size: 44px; letter-spacing: .08em; line-height: 1.1 }
+#lobLink { overflow-wrap: anywhere }
+.lob-players { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px }
+.lob-players li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 2px solid #e6e3da; border-radius: 14px; min-height: 60px }
+.lob-players li.empty { border-style: dashed; color: var(--muted) }
+.lob-players .nm { font-weight: 800; flex: 1 }
+.badge { font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: var(--ink); color: #fff; white-space: nowrap }
+.picks { display: flex; flex-wrap: wrap; gap: 10px }
+.pick { width: 56px; height: 56px; border-radius: 50%; border: 3px solid var(--ink); cursor: pointer; display: grid; place-items: center; padding: 0; background: #fff }
+.pick[aria-pressed="true"] { outline: 4px solid var(--sun); outline-offset: 3px }
+.pick:disabled { opacity: .25; cursor: not-allowed }
+.pick svg { width: 30px; height: 30px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px }
+.toggle { display: flex; align-items: center; gap: 10px; min-height: 46px; font-weight: 800; cursor: pointer }
+.toggle input { width: 24px; height: 24px; min-height: 0; accent-color: var(--sun) }
+.lob-foot { margin-top: 24px; display: grid; gap: 8px }
+.rules { margin: 0; padding-left: 20px; display: grid; gap: 8px }
+.rules b { color: var(--sun) }
+
+/* ---------- token disc ---------- */
+.disc { --c: #fff; --i: var(--ink); width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--c); border: 2.5px solid var(--ink); display: grid; place-items: center; box-shadow: 0 2px 0 rgba(0,0,0,.35) }
+.disc svg { width: 64%; height: 64%; fill: none; stroke: var(--i); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.disc.sm { width: 28px; height: 28px }
+
+/* ---------- game layout ---------- */
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px max(2vw, 12px); background: rgba(0,0,0,.25); border-bottom: 2px solid rgba(255,255,255,.08) }
+.brand { font-family: "Dela Gothic One"; font-size: 20px; margin-right: auto; color: #fff }
+.chip { padding: 6px 12px; border-radius: 99px; background: rgba(255,255,255,.1); font-size: 14px; white-space: nowrap }
+.chip b { font-weight: 800 }
+.chip.pot { background: var(--gold); color: var(--ink) }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; padding: 16px max(2vw, 12px); align-items: start }
+.board-wrap { display: grid; justify-items: center; gap: 12px }
+.below { display: grid; gap: 10px; justify-items: center; width: 100% }
+.below:empty { display: none }
+.below .actions .msg { background: #fff; color: var(--ink) }
+.below .game-card { color: var(--ink) }
+
+/* ---------- board ---------- */
+.board {
+  position: relative; width: min(100%, calc(100vh - 100px)); min-width: 300px; aspect-ratio: 1; container-type: inline-size;
+  display: grid; grid-template-columns: 13fr repeat(9, 8fr) 13fr; grid-template-rows: 13fr repeat(9, 8fr) 13fr;
+  background: var(--paper); border: 3px solid var(--line); border-radius: 10px; overflow: hidden; color: var(--ink);
+  box-shadow: 0 18px 40px rgba(0,0,0,.5), 0 0 0 8px #2b2950;
+}
+.cell { position: relative; border: 1px solid var(--line); margin: -0.5px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: .6cqw; cursor: pointer; overflow: hidden; background: var(--paper) }
+.cell:hover { background: #fff3d6 }
+.cell .nm { font-weight: 800; font-size: max(6px, 1.35cqw); line-height: 1.05; overflow-wrap: anywhere }
+.cell .pr { font-size: max(5.5px, 1.15cqw); color: var(--muted); font-weight: 700 }
+.cell .ic { font-family: "Dela Gothic One"; font-size: 3cqw; line-height: 1 }
+.cell.b .band { top: 0; left: 0; right: 0; height: 24% }
+.cell.t .band { bottom: 0; left: 0; right: 0; height: 24% }
+.cell.l .band { right: 0; top: 0; bottom: 0; width: 18% }
+.cell.r .band { left: 0; top: 0; bottom: 0; width: 18% }
+.cell.b { padding-top: 2.6cqw } .cell.t { padding-bottom: 2.6cqw } .cell.l { padding-right: 2.6cqw } .cell.r { padding-left: 2.6cqw }
+.band { position: absolute; border: 0 solid var(--line); display: flex; align-items: center; justify-content: center; gap: .3cqw; flex-wrap: wrap }
+.cell.b .band { border-bottom-width: 1px } .cell.t .band { border-top-width: 1px } .cell.l .band { border-left-width: 1px; flex-direction: column } .cell.r .band { border-right-width: 1px; flex-direction: column }
+.house { width: 1.2cqw; height: 1.2cqw; background: #19a35a; border: 1px solid var(--ink); border-radius: 2px }
+.hotel { width: 2.6cqw; height: 1.4cqw; background: #e8323c; border: 1px solid var(--ink); border-radius: 2px }
+.cell.l .hotel, .cell.r .hotel { width: 1.4cqw; height: 2.6cqw }
+.own { position: absolute; background: var(--oc, transparent); border: 0 solid var(--ink) }
+.cell.b .own { bottom: 0; left: 0; right: 0; height: 1.3cqw; border-top-width: 1px }
+.cell.t .own { top: 0; left: 0; right: 0; height: 1.3cqw; border-bottom-width: 1px }
+.cell.l .own { left: 0; top: 0; bottom: 0; width: 1.3cqw; border-right-width: 1px }
+.cell.r .own { right: 0; top: 0; bottom: 0; width: 1.3cqw; border-left-width: 1px }
+.cell.mort > :not(.own) { opacity: .35 }
+.cell.mort::after { content: "M"; position: absolute; font-family: "Dela Gothic One"; color: var(--bad); font-size: 2.6cqw; opacity: .8 }
+.cell.corner { padding: 1cqw }
+.cell.corner .nm { font-size: max(7px, 1.6cqw) }
+.cell.corner .big { font-family: "Dela Gothic One"; font-size: 3.4cqw; line-height: 1; color: var(--sun) }
+.cell.corner .potv { font-family: "Dela Gothic One"; font-size: 2.6cqw; background: var(--gold); padding: .2cqw 1cqw; border-radius: 99px; border: 1px solid var(--ink); margin-top: .5cqw }
+.cell.last { background: #fff0c2 }
+
+.center {
+  grid-area: 2 / 2 / 11 / 11; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6cqw;
+  padding: 3cqw; text-align: center; overflow: hidden; isolation: isolate;
+}
+.center::before {
+  content: ""; position: absolute; inset: -20%; z-index: -1;
+  background: radial-gradient(circle, rgba(255,77,61,.95) 0 15%, transparent 15.3%), repeating-conic-gradient(rgba(255,138,61,.22) 0 6deg, transparent 6deg 14deg);
+  mask: radial-gradient(circle, #000 25%, transparent 62%);
+}
+.center-title { font-family: "Dela Gothic One"; font-size: 6cqw; line-height: .95; color: #fff; text-shadow: .4cqw .4cqw 0 var(--ink), -.2cqw -.2cqw 0 var(--ink), .2cqw -.2cqw 0 var(--ink), -.2cqw .2cqw 0 var(--ink) }
+.turn { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: max(13px, 1.9cqw); background: #fff; border: 2px solid var(--ink); border-radius: 99px; padding: 4px 14px 4px 4px; max-width: 100% }
+.turn .disc { width: 30px; height: 30px }
+.dice { display: flex; gap: 2cqw }
+.die { width: max(36px, 6.5cqw); aspect-ratio: 1; background: #fff; border: 2px solid var(--ink); border-radius: 22%; box-shadow: 0 4px 0 var(--ink); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 14% }
+.die i { width: 70%; aspect-ratio: 1; border-radius: 50%; background: var(--ink); place-self: center }
+.dice.roll .die { animation: tumble .5s cubic-bezier(.3,1.6,.5,1) }
+@keyframes tumble { 0% { transform: rotate(-200deg) scale(.6) } 100% { transform: none } }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 100% }
+.actions .msg { width: 100%; font-weight: 800; background: rgba(255,255,255,.92); border-radius: 12px; padding: 6px 12px; border: 2px solid var(--ink) }
+.actions .msg.warn { background: #ffe0e0 }
+.bidrow { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center }
+.bidrow input { width: 110px }
+.game-card { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 10px 14px; max-width: 92%; font-weight: 700; font-size: max(13px, 1.6cqw); box-shadow: 0 4px 0 var(--ink); animation: pop .35s ease-out }
+.game-card b { display: block; font-family: "Dela Gothic One"; font-weight: 400; color: var(--sun) }
+@keyframes pop { from { transform: scale(.7); opacity: 0 } }
+
+.tokens { position: absolute; inset: 0; pointer-events: none }
+.tok { position: absolute; left: 0; top: 0; width: 4.8cqw; height: 4.8cqw; min-width: 18px; min-height: 18px; transition: transform .16s ease-out; z-index: 2 }
+.tok .disc { width: 100%; height: 100%; border-width: max(1.5px, .3cqw) }
+.tok.cur .disc { box-shadow: 0 0 0 .5cqw var(--gold), 0 3px 0 rgba(0,0,0,.4) }
+
+/* ---------- side ---------- */
+.side { display: grid; gap: 14px }
+.players { display: grid; gap: 10px }
+.pl { background: #fff; color: var(--ink); border: 2.5px solid var(--ink); border-radius: 16px; padding: 10px 12px; display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center }
+.pl.cur { box-shadow: 0 0 0 4px var(--gold) }
+.pl.out { opacity: .5 }
+.pl .nm { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.pl .cash { font-family: "Dela Gothic One"; font-size: 18px; text-align: right; white-space: nowrap }
+.pl .cash.neg { color: var(--bad) }
+.pl .meta { grid-column: 2 / 4; font-size: 13px; color: var(--muted) }
+.pl .props { grid-column: 1 / 4; display: flex; flex-wrap: wrap; gap: 4px }
+.pchip { min-width: 20px; height: 26px; padding: 0 6px; border-radius: 6px; border: 1.5px solid var(--ink); font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; cursor: pointer; background: var(--pc); color: var(--pi, var(--ink)) }
+.pchip.m { opacity: .4; text-decoration: line-through }
+.side-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
+.side-btns .hint { color: #b9b6d6; margin: 0 }
+.log-wrap { background: rgba(0,0,0,.25); border-radius: 16px; padding: 12px 14px; border: 2px solid rgba(255,255,255,.08) }
+.log-wrap h3 { font-family: "Dela Gothic One"; font-size: 16px; margin-bottom: 6px }
+.log { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; font-size: 14px; display: grid; gap: 4px }
+.log li { padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,.06); color: #d9d6f2 }
+.log li:last-child { color: #fff; font-weight: 700 }
+.trade-note { background: #fff; color: var(--ink); border-radius: 14px; border: 2.5px solid var(--ink); padding: 10px 12px; display: grid; gap: 8px }
+.host-tools { display: flex; flex-wrap: wrap; gap: 8px }
+
+/* ---------- modal & toast ---------- */
+.modal { position: fixed; inset: 0; background: rgba(10,8,30,.65); display: grid; place-items: center; padding: 16px; z-index: 50 }
+.sheet { position: relative; width: min(520px, 100%); max-height: 90vh; overflow-y: auto; background: #fff; color: var(--ink); border: 3px solid var(--ink); border-radius: 20px; padding: 22px }
+.sheet h2 { font-family: "Dela Gothic One"; font-size: 26px; line-height: 1.1; margin-bottom: 4px }
+.x { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; background: none; font-size: 28px; cursor: pointer; color: var(--ink) }
+.phead { margin: -22px -22px 16px; padding: 22px; border-bottom: 3px solid var(--ink); border-radius: 17px 17px 0 0; background: var(--pc, #eee); color: var(--pi, var(--ink)) }
+.phead p { margin: 0; font-weight: 700 }
+.rent { width: 100%; border-collapse: collapse; margin: 8px 0 14px }
+.rent td { padding: 6px 4px; border-bottom: 1px solid #eee }
+.rent td:last-child { text-align: right; font-weight: 800; white-space: nowrap }
+.rent tr.on td { background: #fff3c4 }
+.mbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+.tgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0 }
+.tcol { display: grid; gap: 6px; align-content: start }
+.tcol h3 { font-weight: 800; font-size: 15px }
+.chk { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; min-height: 32px; margin: 0; cursor: pointer }
+.chk input { width: 20px; height: 20px; min-height: 0 }
+.chk i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--ink); background: var(--pc); flex: none }
+.rank { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; counter-reset: r }
+.rank li { display: flex; align-items: center; gap: 12px; padding: 10px; border: 2px solid #eee; border-radius: 14px; font-weight: 800 }
+.rank li:first-child { border-color: var(--gold); background: #fff8dc }
+.rank li::before { counter-increment: r; content: counter(r); font-family: "Dela Gothic One"; font-size: 22px; width: 28px; text-align: center }
+.rank .w { margin-left: auto; white-space: nowrap }
+.toast { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 700; z-index: 60; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90vw; border: 2px solid #fff }
+.toast.on { opacity: 1 }
+.status { position: fixed; top: 0; left: 0; right: 0; background: var(--gold); color: var(--ink); text-align: center; font-weight: 800; padding: 8px; z-index: 55 }
+
+@media (max-width: 960px) {
+  .layout { grid-template-columns: minmax(0, 1fr) }
+  .board { width: min(100%, 720px) }
+  #lobby { grid-template-columns: minmax(0, 620px) }
+}
+@media (max-width: 600px) {
+  .layout { padding: 10px 6px }
+  .cell .pr { display: none }
+  .center { gap: 1cqw; padding: 2cqw }
+  .center-title { display: none }
+  .btn { padding: 8px 12px }
+  .tgrid { grid-template-columns: 1fr }
+  .brand { width: 100% }
+}
+@media (prefers-reduced-motion: reduce) { .sun { animation: none } .dice.roll .die, .game-card { animation: none } .tok { transition: none } }
