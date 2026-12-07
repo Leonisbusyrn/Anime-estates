@@ -13,6 +13,7 @@ const store = {
 };
 const params = new URLSearchParams(location.search);
 const LOCAL = params.has('local');
+const EXTRA = (LOCAL ? '&local' : '') + (params.get('server') ? '&server=' + encodeURIComponent(params.get('server')) : '');
 const INK = { brown: '#fff', sky: '#1b1d2a', pink: '#fff', orange: '#1b1d2a', red: '#fff', yellow: '#1b1d2a', green: '#fff', navy: '#fff' };
 
 let cid = store.get('ae-cid', sessionStorage);
@@ -34,10 +35,17 @@ const sqInk = i => { const q = BOARD[i]; return q.group ? INK[q.group] : '#fff';
 let toastT;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
 function status(msg) { $('status').textContent = msg; $('status').hidden = !msg; }
-function inviteLink() { return `${location.origin}${location.pathname}?room=${ROOM}${LOCAL ? '&local' : ''}`; }
+function inviteLink() { return `${location.origin}${location.pathname}?room=${ROOM}${EXTRA}`; }
 async function copyLink() {
   try { await navigator.clipboard.writeText(inviteLink()); toast('Invite link copied. Send it to your friends!'); }
   catch { prompt('Copy this link:', inviteLink()); }
+}
+function setNet(on) {
+  for (const el of document.querySelectorAll('.net')) {
+    el.hidden = !isHost;
+    el.classList.toggle('off', !on);
+    el.textContent = on ? 'Room online' : 'Room offline, reconnecting…';
+  }
 }
 function show(id) { for (const s of ['home', 'lobby', 'game']) $(s).hidden = s !== id; }
 
@@ -49,15 +57,14 @@ function startHost(code, name, saved) {
   H = { s: saved ? saved.s : E.newRoom(cid), map: new Map([[cid, ME]]) };
   if (!saved) E.join(H.s, cid, name);
   else for (const p of H.s.players) if (p.id !== ME) p.connected = false;
-  let tries = 0;
-  h.on('open', () => { status(''); tries = 0; commit(); });
+  h.on('open', () => { status(''); commit(); });
   h.on('error', err => {
-    if (err.type === 'unavailable-id' && ++tries < 25) {
-      status('Reclaiming your room… this can take up to a minute.');
-      setTimeout(() => { try { h.peer.destroy(); } catch { } h.start(); }, 3000);
-    } else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) status('Connection to the matchmaking server dropped. Retrying…');
+    if (err.type === 'unavailable-id') status('Reclaiming your room… this can take up to a minute.');
+    else if (['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected'].includes(err.type)) status('Your room lost its connection. Reconnecting…');
+    else if (err.type === 'browser-incompatible') status('This browser cannot host online games. Try Chrome or Safari.');
     else if (err.type !== 'peer-unavailable') status('Connection problem: ' + err.type);
   });
+  h.on('online', on => { setNet(on); if (on) status(''); });
   h.on('hello', (c, nm) => {
     try {
       const p = E.join(H.s, c, nm);
@@ -69,7 +76,7 @@ function startHost(code, name, saved) {
   h.on('act', (c, a) => hostAct(H.map.get(c), a, msg => h.sendTo(c, { t: 'err', msg })));
   h.on('gone', c => { const pid = H.map.get(c); if (pid && pid !== ME && E.setConnected(H.s, pid, false)) commit(); });
   h.start();
-  history.replaceState(null, '', `?room=${code}${LOCAL ? '&local' : ''}`);
+  history.replaceState(null, '', `?room=${code}${EXTRA}`);
   status('Opening your room…');
 }
 
@@ -104,7 +111,7 @@ function startClient(code, name) {
   c.on('status', m => status(m));
   c.on('fatal', m => { status(''); c.close(); goHome(m); });
   c.start();
-  history.replaceState(null, '', `?room=${code}${LOCAL ? '&local' : ''}`);
+  history.replaceState(null, '', `?room=${code}${EXTRA}`);
   status(`Connecting to room ${code}…`);
 }
 
@@ -156,6 +163,7 @@ $('resumeBtn').addEventListener('click', () => {
 // ---------------- render ----------------
 function onState(s, meId) {
   S = s; ME = meId;
+  setNet(isHost ? net.isOnline !== false : true);
   if (S.phase === 'lobby') { overShown = false; show('lobby'); renderLobby(); }
   else { show('game'); renderGame(); }
   if (S.phase === 'over' && !overShown) { overShown = true; openModal({ k: 'over' }); }
@@ -165,6 +173,7 @@ function onState(s, meId) {
 function renderLobby() {
   $('lobCode').textContent = ROOM;
   $('lobLink').textContent = inviteLink();
+  $('hostTip').hidden = !isHost;
   const host = S.hostId;
   const rows = S.players.map(p => `<li>${disc(p)}<span class="nm">${esc(p.name)}</span>
       ${p.id === ME ? '<span class="badge">You</span>' : ''}${p.id === host ? '<span class="badge">Host</span>' : ''}

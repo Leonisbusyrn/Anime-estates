@@ -225,6 +225,12 @@ label { font-weight: 800; display: block; margin-bottom: 6px }
 .rank .w { margin-left: auto; white-space: nowrap }
 .toast { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 700; z-index: 60; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90vw; border: 2px solid #fff }
 .toast.on { opacity: 1 }
+.net { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 14px; color: var(--ok); white-space: nowrap }
+.net::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor }
+.net.off { color: var(--bad) }
+.bar .net { background: #fff }
+.hostTip { background: #fff6d6; border: 2px solid var(--ink); border-radius: 12px; padding: 10px 12px; font-size: 14px; margin: 10px 0 0 }
+.hostTip .net { margin-right: 6px }
 .status { position: fixed; top: 0; left: 0; right: 0; background: var(--gold); color: var(--ink); text-align: center; font-weight: 800; padding: 8px; z-index: 55 }
 
 @media (max-width: 960px) {

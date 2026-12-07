@@ -3,6 +3,10 @@
 
 const PREFIX = 'anime-estates-v1-';
 const LOCAL = new URLSearchParams(location.search).has('local');
+// ?server=host:port points at a self-hosted PeerJS server (used for testing).
+const SRV = new URLSearchParams(location.search).get('server');
+const OPTS = SRV ? { host: SRV.split(':')[0], port: +SRV.split(':')[1] || 9000, path: '/', secure: false, debug: 0 } : { debug: 0 };
+const FATAL = ['network', 'server-error', 'socket-error', 'socket-closed', 'unavailable-id', 'browser-incompatible', 'ssl-unavailable'];
 
 class Emitter {
   constructor() { this.h = {}; }
@@ -15,27 +19,48 @@ export class Host extends Emitter {
   constructor(code) { super(); this.code = code; this.conns = new Map(); this.seen = new Map(); }
 
   start() {
-    clearInterval(this.sweep);
+    clearInterval(this.sweep); clearInterval(this.watch);
     if (LOCAL) {
       this.bc = new BroadcastChannel(PREFIX + this.code);
       this.bc.onmessage = e => { const m = e.data; if (m.to === 'host') this.recv(m.from, m.msg, null); };
-      setTimeout(() => this.emit('open'), 0);
+      setTimeout(() => { this.online(true); this.emit('open'); }, 0);
     } else {
-      this.peer = new Peer(PREFIX + this.code, { debug: 0 });
-      this.peer.on('open', () => this.emit('open'));
-      this.peer.on('error', err => this.emit('error', err));
-      this.peer.on('disconnected', () => { try { this.peer.reconnect(); } catch { } });
-      this.peer.on('connection', conn => {
-        conn.on('data', msg => this.recv(msg?.cid, msg, conn));
-        conn.on('close', () => { for (const [cid, c] of this.conns) if (c === conn) this.drop(cid); });
-      });
+      this.startPeer();
+      // Phones pause background pages, which drops the room from the matchmaking server.
+      // Keep checking and bring it back as soon as possible.
+      this.watch = setInterval(() => this.check(), 4000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) this.check(); });
+      window.addEventListener('online', () => this.check());
     }
     this.sweep = setInterval(() => {
       const now = Date.now();
-      for (const [cid, t] of this.seen) if (now - t > 15000) this.drop(cid);
+      for (const [cid, t] of this.seen) if (now - t > 20000) this.drop(cid);
     }, 5000);
     return this;
   }
+
+  startPeer() {
+    this.lastStart = Date.now();
+    try { this.peer?.destroy(); } catch { }
+    const peer = this.peer = new Peer(PREFIX + this.code, OPTS);
+    peer.on('open', () => { if (peer === this.peer) { this.online(true); this.emit('open'); } });
+    peer.on('error', err => { if (peer === this.peer) { if (FATAL.includes(err.type)) this.online(false); this.emit('error', err); } });
+    peer.on('disconnected', () => { if (peer === this.peer) { this.online(false); try { peer.reconnect(); } catch { } } });
+    peer.on('close', () => { if (peer === this.peer) this.online(false); });
+    peer.on('connection', conn => {
+      conn.on('data', msg => this.recv(msg?.cid, msg, conn));
+      conn.on('close', () => { for (const [cid, c] of this.conns) if (c === conn) this.drop(cid); });
+    });
+  }
+
+  check() {
+    const p = this.peer;
+    if (!p || this.closed) return;
+    if (p.destroyed) { if (Date.now() - this.lastStart > 3500) this.startPeer(); }
+    else if (p.disconnected) { this.online(false); try { p.reconnect(); } catch { } }
+  }
+
+  online(v) { if (this.isOnline !== v) { this.isOnline = v; this.emit('online', v); } }
 
   recv(cid, msg, conn) {
     if (!cid || typeof cid !== 'string' || !msg) return;
@@ -67,8 +92,9 @@ export class Host extends Emitter {
   }
 
   close() {
+    this.closed = true;
     this.broadcast({ t: 'closed' });
-    clearInterval(this.sweep);
+    clearInterval(this.sweep); clearInterval(this.watch);
     setTimeout(() => { try { this.peer?.destroy(); this.bc?.close(); } catch { } }, 300);
   }
 }
@@ -85,31 +111,46 @@ export class Client extends Emitter {
       this.timer = setInterval(() => this.send({ t: 'ping' }), 4000);
       return this;
     }
-    this.peer = new Peer({ debug: 0 });
-    this.peer.on('open', () => this.connect());
-    this.peer.on('error', err => {
-      if (err.type === 'peer-unavailable') this.retry('Room not found. Waiting for the host…');
-      else if (this.alive) this.emit('status', 'Connection problem: ' + err.type);
-    });
+    this.makePeer();
     this.timer = setInterval(() => this.send({ t: 'ping' }), 4000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && this.alive && !this.conn?.open) this.retry('Reconnecting…', 0); });
     return this;
+  }
+
+  makePeer() {
+    try { this.peer?.destroy(); } catch { }
+    const peer = this.peer = new Peer(OPTS);
+    peer.on('open', () => { if (peer === this.peer && !this.conn?.open) this.connect(); });
+    peer.on('disconnected', () => { if (peer === this.peer && this.alive) try { peer.reconnect(); } catch { } });
+    peer.on('error', err => {
+      if (peer !== this.peer || !this.alive) return;
+      if (err.type === 'peer-unavailable') this.retry(`Can't find room ${this.code} right now. Ask the host to open the game on their screen. Still trying…`);
+      else this.retry('Connection problem (' + err.type + '). Retrying…');
+    });
   }
 
   connect() {
     if (!this.alive) return;
     const conn = this.peer.connect(PREFIX + this.code, { reliable: true });
     this.conn = conn;
-    conn.on('open', () => { this.tries = 0; this.emit('status', ''); this.send({ t: 'hello', name: this.name }); });
+    clearTimeout(this.ot);
+    this.ot = setTimeout(() => { if (this.conn === conn && !conn.open) { try { conn.close(); } catch { } this.retry('Still connecting to the room…'); } }, 12000);
+    conn.on('open', () => { clearTimeout(this.ot); this.tries = 0; this.emit('status', ''); this.send({ t: 'hello', name: this.name }); });
     conn.on('data', msg => this.recv(msg));
     conn.on('close', () => { if (this.conn === conn) this.retry('Lost connection. Reconnecting…'); });
   }
 
-  retry(why) {
+  retry(why, delay = 3000) {
     if (!this.alive) return;
-    if (++this.tries > 20) { this.emit('fatal', 'Could not reach the room. The host may have closed it.'); return; }
+    if (++this.tries > 100) { this.emit('fatal', 'Could not reach the room. Check the code, or ask the host to make a new room.'); return; }
     this.emit('status', why);
     clearTimeout(this.rt);
-    this.rt = setTimeout(() => { if (this.peer.disconnected) this.peer.reconnect(); this.connect(); }, 3000);
+    this.rt = setTimeout(() => {
+      if (!this.alive) return;
+      if (this.peer.destroyed) this.makePeer();           // reconnects on 'open'
+      else if (this.peer.disconnected) this.peer.reconnect();
+      else this.connect();
+    }, delay);
   }
 
   recv(msg) {
